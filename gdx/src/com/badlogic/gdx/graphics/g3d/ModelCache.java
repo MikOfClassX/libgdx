@@ -298,7 +298,21 @@ public class ModelCache implements Disposable, RenderableProvider {
 			}
 
 			meshBuilder.setVertexTransform(renderable.worldTransform);
-			meshBuilder.addMesh(renderable.meshPart.mesh, renderable.meshPart.offset, renderable.meshPart.size);
+			if (renderable.meshPart.mesh.getNumIndices() > 0) {
+				meshBuilder.addMesh(renderable.meshPart.mesh, renderable.meshPart.offset, renderable.meshPart.size);
+			} else {
+				final int vertexOffset = renderable.meshPart.offset;
+				final int vertexCount = renderable.meshPart.size;
+				final int stride = renderable.meshPart.mesh.getVertexSize() / 4;
+				final float[] sourceVertices = new float[renderable.meshPart.mesh.getNumVertices() * stride];
+				renderable.meshPart.mesh.getVertices(sourceVertices);
+				final float[] vertices = new float[vertexCount * stride];
+				System.arraycopy(sourceVertices, vertexOffset * stride, vertices, 0, vertices.length);
+				final short[] indices = new short[vertexCount];
+				for (int j = 0; j < vertexCount; ++j)
+					indices[j] = (short)j;
+				meshBuilder.addMesh(vertices, indices);
+			}
 		}
 
 		final Mesh mesh = meshBuilder
